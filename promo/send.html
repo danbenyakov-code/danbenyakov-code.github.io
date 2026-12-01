@@ -1,2 +1,2 @@
 <!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>send</title>
-<script>(async()=>{const f=new URLSearchParams(location.search).get('f');if(!/^[\w.-]+\.mp4$/.test(f)||!window.opener)return;const b=await (await fetch('/promo/'+f)).arrayBuffer();window.opener.postMessage({name:f,buf:b},'https://www.tiktok.com',[b]);document.title='sent';})();</script>
+<script>(async()=>{const f=new URLSearchParams(location.search).get('f');if(!/^[\w.-]+\.mp4$/.test(f))return;const t=window.opener||window.parent;const b=await (await fetch('/promo/'+f)).arrayBuffer();t.postMessage({name:f,buf:b},'https://www.tiktok.com',[b]);document.title='sent';})();</script>
