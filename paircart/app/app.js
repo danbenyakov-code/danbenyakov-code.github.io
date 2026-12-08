@@ -140,7 +140,7 @@ onAuthStateChanged(auth, async user => {
   S.unsub.forEach(u => u()); S.unsub = []; S.itemUnsub?.(); S.itemUnsub = null; S.subscribed = null;
   if (!user) return localStorage.pendingJoin ? renderJoin() : renderSignIn();
   S.user = user; S.uid = user.uid;
-  $app.innerHTML = '<div class="center">…</div>';
+  $app.innerHTML = '<div class="boot"><div class="bl"><img src="icon-192.png" alt=""><b>PairCart</b><div class="road"><span>🛒</span></div><div class="dots"><i></i><i></i><i></i></div></div></div>';
   if (localStorage.pendingJoin) { const code = localStorage.pendingJoin; delete localStorage.pendingJoin; await joinWith(code); }
   S.hid = await ensureHousehold(user.uid);
   S.unsub.push(onSnapshot(doc(db, 'households', S.hid), d => {

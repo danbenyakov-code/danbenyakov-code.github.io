@@ -135,11 +135,20 @@ main{padding:0 14px calc(env(safe-area-inset-bottom) + 170px);max-width:720px;ma
 .shelf i{position:absolute;top:6px;inset-inline-end:6px;min-width:22px;height:22px;border-radius:11px;background:var(--soft);color:var(--m);font:700 12px/22px inherit;font-style:normal;text-align:center}.shelf.on i{background:var(--c);color:#fff}
 .cartbar{position:fixed;z-index:6;inset:auto 12px calc(env(safe-area-inset-bottom) + 74px) 12px;border:0;border-radius:18px;background:var(--grad);color:#fff;display:flex;align-items:center;gap:10px;padding:14px 18px;font:600 16px inherit;box-shadow:var(--sh)}.cartbar b{margin-inline-start:auto}
 .cb2{font-size:24px;display:inline-block}.cb2.bump{animation:bump .35s}@keyframes bump{50%{transform:scale(1.4) rotate(-8deg)}}
+.boot{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--grad);color:#fff;animation:f .3s}
+.bl{display:flex;flex-direction:column;align-items:center;gap:14px}.bl img{width:104px;height:104px;border-radius:28px;box-shadow:0 18px 40px rgba(20,10,80,.35);animation:pop 1.6s ease-in-out infinite}
+.bl b{font-size:30px;font-weight:800;letter-spacing:.5px}
+.road{position:relative;width:150px;height:30px;border-bottom:2px dashed rgba(255,255,255,.55);overflow:hidden}.road span{position:absolute;bottom:0;font-size:24px;animation:roll 1.8s linear infinite}
+.dots{display:flex;gap:7px}.dots i{width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4;animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes pop{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.04)}}
+@keyframes roll{from{inset-inline-start:-30px}to{inset-inline-start:160px}}[dir=rtl] .road span{transform:scaleX(-1)}
+@keyframes dot{50%{opacity:1;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.bl img,.road span,.dots i{animation:none}}
 </style>
 </head>
 <body>
-<div id="app"><div class="center">…</div></div>
-<script type="module" src="app.js?v=8"></script>
+<div id="app"><div class="boot"><div class="bl"><img src="icon-192.png" alt=""><b>PairCart</b><div class="road"><span>🛒</span></div><div class="dots"><i></i><i></i><i></i></div></div></div></div>
+<script type="module" src="app.js?v=9"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body>
 </html>
