@@ -1,10 +1,10 @@
 // PairCart web (PWA) v2. Same Firestore model as the Android app:
 // households/{h}/lists|items|categories (+ purchases, receipts, staples since 0.2.0).
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, signInAnonymously, updateProfile, linkWithPopup } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch,
-  collection, query, where, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { CATALOG, ICONS } from './catalog.js?v=3';
+  collection, query, where, onSnapshot, serverTimestamp, arrayUnion, deleteField } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { CATALOG, ICONS } from './catalog.js?v=4';
 
 const firebaseConfig = { // public by design; access is enforced by Firestore rules
   apiKey: 'AIzaSyCSTRBb1Huclgqh-GO6W3QUoBGE5aTXOc0', authDomain: 'paircart-7179e.firebaseapp.com', projectId: 'paircart-7179e',
@@ -58,6 +58,30 @@ const T = HE ? {
   delList: 'Delete list', delListQ: 'Delete this list?', none: 'None', defList: 'Groceries', more: n => `${n} more`, less: 'Less',
   cats: { produce: 'Fruit & vegetables', dairy: 'Dairy & eggs', meat_fish: 'Meat & fish', bakery: 'Bakery', pantry: 'Pantry', drinks: 'Drinks', frozen: 'Frozen', cleaning: 'Cleaning', pharm: 'Pharmacy', home: 'Home', other: 'Other' },
 };
+Object.assign(T, HE ? {
+  store: 'סופר', storeTitle: 'סופר וירטואלי', aisle: n => `מעבר ${n}`, forYou: 'הגיע הזמן לחדש', forYouSign: 'לפי היסטוריית הקניות שלכם', swipe: 'החליקו למעבר הבא ←', due: d => `בדרך כלל כל ${d} ימים`, inList: n => `${n} פריטים ברשימה`,
+  addedBy: n => `נוסף על ידי ${n}`, invite: 'הזמנת שותף לרשימה', inviteTitle: 'הזמנת שותף', inviteBody: 'שלחו את הקישור. הוא תקף ל־48 שעות ולשימוש אחד. אם יש לו את האפליקציה הקישור ייפתח בה, אחרת בדפדפן.',
+  inviteText: (url, c) => `הצטרפו לרשימת הקניות שלי ב-PairCart: ${url} (קוד ${c})`, wa: 'וואטסאפ', mail: 'מייל', more: 'עוד', full: 'בגרסה החינמית אפשר לשתף עם שותף אחד. שדרגו ל-Pro באפליקציה כדי להוסיף עוד.',
+  joinTitle: 'הוזמנת לרשימת קניות משותפת', joinBody: 'מה השם שלך? כך השותפים יראו מי הוסיף כל פריט.', joinName: 'השם שלך', joinBtn: 'הצטרפות לרשימה', orGoogle: 'או התחברות עם Google',
+  openApp: 'פתיחה באפליקציה', inBrowser: 'המשך בדפדפן', joined: 'הצטרפת! הרשימה מסתנכרנת', joinBad: 'הקישור לא תקף או שכבר נוצל', joinFail: 'לא הצלחנו לצרף. ייתכן שהרשימה מלאה',
+  shopStart: 'אני בסופר עכשיו', shopStop: 'סיימתי לקנות', shopMe: 'את/ה בסופר. השותפים רואים את זה ויכולים להוסיף ברגע האחרון.', shopOther: n => `${n} בסופר עכשיו. הוסיפו מה שחסר!`,
+  shopShare: url => `אני בסופר עכשיו, צריך משהו? הוסיפו לרשימה שלנו ב-PairCart: ${url}`, voice: 'הוספה קולית', listening: 'מקשיב… אמרו מוצרים', noVoice: 'הדפדפן לא תומך בזיהוי קולי',
+  recipe: 'הוספה ממתכון', recipeHint: 'הדביקו את רשימת המצרכים. כל שורה הופכת לפריט, והכמות נשמרת כהערה.', recipePh: '2 כוסות קמח\n3 ביצים\n200 גרם חמאה', recipeBtn: 'הוספה לרשימה',
+} : {
+  store: 'Store', storeTitle: 'Virtual store', aisle: n => `Aisle ${n}`, forYou: 'Time to restock', forYouSign: 'Based on your shopping history', swipe: 'Swipe for the next aisle →', due: d => `Usually every ${d} days`, inList: n => `${n} in your list`,
+  addedBy: n => `Added by ${n}`, invite: 'Invite a partner', inviteTitle: 'Invite a partner', inviteBody: 'Send the link. It works once, for 48 hours. It opens in the app if installed, otherwise in the browser.',
+  inviteText: (url, c) => `Join my PairCart shopping list: ${url} (code ${c})`, wa: 'WhatsApp', mail: 'Email', more: 'More', full: 'The free plan shares with one partner. Upgrade to Pro in the app to add more.',
+  joinTitle: 'You\'re invited to a shared shopping list', joinBody: 'What\'s your name? Your partners will see who added each item.', joinName: 'Your name', joinBtn: 'Join the list', orGoogle: 'or sign in with Google',
+  openApp: 'Open in the app', inBrowser: 'Continue in browser', joined: 'You\'re in! The list is syncing', joinBad: 'This link expired or was already used', joinFail: 'Couldn\'t join. The list may be full',
+  shopStart: 'I\'m at the store now', shopStop: 'Done shopping', shopMe: 'You\'re at the store. Others see it live and can add last-minute items.', shopOther: n => `${n} is at the store now. Add anything missing!`,
+  shopShare: url => `I'm at the store now. Need anything? Add it to our PairCart list: ${url}`, voice: 'Add by voice', listening: 'Listening… say some items', noVoice: 'This browser has no speech recognition',
+  recipe: 'Add from a recipe', recipeHint: 'Paste the ingredient list. Each line becomes an item, the amount stays as a note.', recipePh: '2 cups flour\n3 eggs\n200 g butter', recipeBtn: 'Add to list',
+});
+T.tabs = [T.tabs[0], T.store, ...T.tabs.slice(1)];
+const APP_URL = 'https://danbenyakov-code.github.io/paircart/app/';
+const PLAY = 'https://play.google.com/store/apps/details?id=app.paircart';
+// Invite link: ?join=CODE. Kept until the join succeeds (survives the sign-in step).
+{ const j = new URLSearchParams(location.search).get('join'); if (j) { localStorage.pendingJoin = j.trim().toUpperCase(); history.replaceState(null, '', location.pathname); } }
 const PALETTE = ['#22C55E', '#FF9F43', '#FF5A5F', '#E8A800', '#55BBF9', '#A142FF', '#14B8A6', '#FF5AC4', '#3B37E6', '#6BBF3B', '#9C6B4E', '#98A3BE']; // same order as Android CategoryPalette
 const BUILTIN = [['produce', '🥕', 0], ['dairy', '🥛', 4], ['meat_fish', '🥩', 2], ['bakery', '🥖', 1], ['pantry', '🥫', 3], ['drinks', '🥤', 8], ['frozen', '🧊', 6], ['cleaning', '🧽', 5], ['pharm', '💊', 7], ['home', '🏠', 10], ['other', '🛒', 11]];
 
@@ -72,6 +96,7 @@ const P = {
   sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4', moon: 'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z',
   phone: 'M7 2h10v20H7zM11 18h2', globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', out: 'M15 4h4v16h-4M10 17l5-5-5-5M15 12H3',
   coin: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v12', camera: 'M3 7h4l2-3h6l2 3h4v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  store: 'M3 9l2-5h14l2 5M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v7h14v-7M10 20v-4h4v4', mic: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM19 11a7 7 0 0 1-14 0M12 18v3',
   party: 'M4 20l4-12 8 8zM14 4l1 2M19 9l2-1M17 3l-1 3M20 14l-2-1', tag: 'M3 12V3h9l9 9-9 9zM8 8h.01',
 };
 const ic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
@@ -107,16 +132,22 @@ const monthKey = ms => { const d = new Date(ms); return d.getFullYear() * 12 + d
 
 // ---------- state & data ----------
 const S = { hid: null, uid: null, user: null, lists: [], items: [], cats: {}, purchases: [], staples: [], sel: localStorage.sel || null, unsub: [], itemUnsub: null, subscribed: null,
-  tab: 'list', q: '', cart: false, showCost: localStorage.showCost !== '0', expanded: {} };
+  tab: 'list', q: '', cart: false, house: null, aisle: 0, showCost: localStorage.showCost !== '0', expanded: {} };
 const H = (...p) => doc(db, 'households', S.hid, ...p);
 const C = name => collection(db, 'households', S.hid, name);
 
 onAuthStateChanged(auth, async user => {
   S.unsub.forEach(u => u()); S.unsub = []; S.itemUnsub?.(); S.itemUnsub = null; S.subscribed = null;
-  if (!user) return renderSignIn();
+  if (!user) return localStorage.pendingJoin ? renderJoin() : renderSignIn();
   S.user = user; S.uid = user.uid;
   $app.innerHTML = '<div class="center">…</div>';
+  if (localStorage.pendingJoin) { const code = localStorage.pendingJoin; delete localStorage.pendingJoin; await joinWith(code); }
   S.hid = await ensureHousehold(user.uid);
+  S.unsub.push(onSnapshot(doc(db, 'households', S.hid), d => {
+    S.house = d.data() || null; const nm = myName();
+    if (nm && S.house && (S.house.names || {})[S.uid] !== nm) updateDoc(doc(db, 'households', S.hid), { ['names.' + S.uid]: nm }).catch(() => {});
+    render();
+  }, () => {}));
   S.unsub.push(onSnapshot(C('lists'), s => {
     S.lists = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(l => !l.archived).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
     if (!S.lists.length) return createList(T.defList);
@@ -127,6 +158,46 @@ onAuthStateChanged(auth, async user => {
   S.unsub.push(onSnapshot(C('purchases'), s => { S.purchases = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.date - a.date); render(); }, () => {}));
   S.unsub.push(onSnapshot(C('staples'), s => { S.staples = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name)); render(); }, () => {}));
 });
+async function joinWith(code) { // mirrors CloudSync.join; Firestore rules validate the invite
+  try {
+    const invRef = doc(db, 'invites', code), inv = await getDoc(invRef);
+    if (!inv.exists() || inv.data().usedBy || inv.data().expiresAt.toMillis() < Date.now()) return toast(T.joinBad);
+    const hid = inv.data().hid, uid = S.uid, b = writeBatch(db);
+    b.update(doc(db, 'households', hid), { memberUids: arrayUnion(uid), ['roles.' + uid]: 'editor', lastInvite: code });
+    b.update(invRef, { usedBy: uid }); b.set(doc(db, 'users', uid), { householdId: hid }, { merge: true });
+    await b.commit(); toast(T.joined);
+    updateDoc(doc(db, 'households', hid), { ['names.' + uid]: myName() }).catch(() => {});
+  } catch (e) { toast(T.joinFail); }
+}
+const myName = () => S.user?.displayName || localStorage.myName || '';
+const members = () => S.house?.memberUids?.length || 1;
+const nameOf = uid => (S.house?.names || {})[uid];
+const shopper = () => { const sh = S.house?.shopping; return sh && Date.now() - (sh.at || 0) < 2 * 36e5 ? sh : null; };
+async function createInvite() {
+  if (members() >= 2 && !S.house?.isPro) return toast(T.full);
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', code = Array.from(crypto.getRandomValues(new Uint32Array(6)), n => A[n % A.length]).join('');
+  await setDoc(doc(db, 'invites', code), { hid: S.hid, createdBy: S.uid, expiresAt: new Date(Date.now() + 48 * 36e5), usedBy: null });
+  const url = APP_URL + '?join=' + code, txt = T.inviteText(url, code);
+  const d = sheet(`<h2>${T.inviteTitle}</h2><p class="hint" style="text-align:start">${T.inviteBody}</p><div class="code">${code}</div>
+    <div class="chips2" style="justify-content:center"><a class="gbtn sm" target="_blank" href="https://wa.me/?text=${encodeURIComponent(txt)}">${T.wa}</a>
+    <a class="gbtn sm alt" href="mailto:?subject=PairCart&body=${encodeURIComponent(txt)}">${T.mail}</a><button class="gbtn sm alt" data-x="more">${T.more}</button></div>`,
+    e => { if (e.target.closest('[data-x=more]')) navigator.share ? navigator.share({ text: txt }).catch(() => {}) : copy(txt); });
+}
+function setShopping(on) {
+  updateDoc(doc(db, 'households', S.hid), { shopping: on ? { uid: S.uid, name: myName(), at: Date.now() } : deleteField() });
+  if (on && members() > 1) { const t = T.shopShare(APP_URL); navigator.share ? navigator.share({ text: t }).catch(() => {}) : open('https://wa.me/?text=' + encodeURIComponent(t)); }
+}
+function renderJoin() {
+  const android = /Android/i.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches, code = localStorage.pendingJoin;
+  $app.innerHTML = `<div class="center"><img src="icon-192.png" width="88" height="88" style="border-radius:22px;box-shadow:var(--sh)" alt=""><h1 style="font-size:24px">${T.joinTitle}</h1>
+    ${android ? `<a class="gbtn" style="display:inline-block;text-decoration:none" href="intent://join/${esc(code)}#Intent;scheme=paircart;package=app.paircart;S.browser_fallback_url=${encodeURIComponent(PLAY)};end">${T.openApp}</a><p class="hint">${T.inBrowser} ↓</p>` : ''}
+    <p>${T.joinBody}</p><form id="jf" style="max-width:340px;margin:0 auto"><input class="inp" id="jn" maxlength="30" placeholder="${T.joinName}" autocomplete="given-name" required>
+    <button class="gbtn" style="width:100%">${T.joinBtn}</button></form><button class="lnk" id="si" style="margin-top:18px">${T.orGoogle}</button></div>`;
+  document.getElementById('jf').onsubmit = async e => { e.preventDefault(); const n = document.getElementById('jn').value.trim(); if (!n) return;
+    e.target.querySelector('button').disabled = true; localStorage.myName = n;
+    try { const { user } = await signInAnonymously(auth); await updateProfile(user, { displayName: n }); S.user = user; } catch (x) { alert(x.message); e.target.querySelector('button').disabled = false; } };
+  document.getElementById('si').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => alert(e.message));
+}
 async function ensureHousehold(uid) { // mirrors CloudSync.ensureHousehold
   const u = await getDoc(doc(db, 'users', uid));
   if (u.exists() && u.data().householdId) return u.data().householdId;
@@ -154,14 +225,14 @@ function guessCategory(n) {
   return hit ? hit[2] : 'other';
 }
 const patch = (id, data) => updateDoc(H('items', id), { ...data, updatedAt: Date.now(), updatedBy: S.uid });
-async function addOne({ name, qty = 1, unit = null, cat = null }) {
+async function addOne({ name, qty = 1, unit = null, cat = null, note = null }) {
   const n = norm(name), now = Date.now();
   const dup = S.items.find(i => i.normalizedName === n && !i.checked);
   if (dup) return updateDoc(H('items', dup.id), (!unit || unitCode(dup.unit) === unit) ? { quantity: (dup.quantity || 1) + qty, updatedAt: now, updatedBy: S.uid } : { quantity: qty, unit, updatedAt: now, updatedBy: S.uid });
   const done = S.items.find(i => i.normalizedName === n && i.checked);
   if (done) return patch(done.id, { checked: false, quantity: qty, unit: unit || done.unit || null });
-  await setDoc(H('items', rid()), { listId: S.sel, name, normalizedName: n, quantity: qty, unit: unit || null, note: null,
-    categoryKey: cat || guessCategory(n), checked: false, deleted: false, createdAt: now, updatedAt: now, updatedBy: S.uid });
+  await setDoc(H('items', rid()), { listId: S.sel, name, normalizedName: n, quantity: qty, unit: unit || null, note,
+    categoryKey: cat || guessCategory(n), checked: false, deleted: false, createdAt: now, updatedAt: now, updatedBy: S.uid, addedBy: S.uid });
 }
 async function addText(v) {
   const parts = splitMulti(v).map(parse).filter(Boolean); if (!parts.length) return;
@@ -210,27 +281,104 @@ function render() {
   let hdr = $app.querySelector('.hdr');
   if (!hdr || hdr.dataset.k !== key) {
     $app.innerHTML = `<div class="hdr" data-k="${esc(key)}"><div class="top"><button class="ib" id="dr" aria-label="menu">${ic('menu')}</button>
-    <button class="ttl" id="lsw"><span>${esc(S.tab === 'list' ? cl0?.name : T.tabs[['list', 'products', 'history', 'dash'].indexOf(S.tab)])}</span>${S.tab === 'list' ? ic('chev') : ''}</button>
+    <button class="ttl" id="lsw"><span>${esc(S.tab === 'list' ? cl0?.name : S.tab === 'store' ? T.storeTitle : T.tabs[TABS.indexOf(S.tab)])}</span>${S.tab === 'list' ? ic('chev') : ''}</button>
     ${S.tab === 'list' ? `<button class="ib" id="mn" aria-label="more">${ic('dots')}</button>` : ''}</div>
     ${S.tab === 'list' ? `<div class="prog"><i></i></div>
     <div class="srch"><label class="sbox">${ic('search')}<input id="in" placeholder="${T.search}" autocomplete="off" enterkeyhint="done"></label>
-    <button class="ib" id="qx" hidden>${ic('x')}</button></div>` : ''}</div><main></main><div id="fabw"></div>
-    <nav class="nav">${[['list', 'list'], ['products', 'box'], ['history', 'clock'], ['dash', 'chart']].map(([k, i], n) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${ic(i)}${T.tabs[n]}</button>`).join('')}</nav>`;
+    <button class="ib" id="qx" hidden>${ic('x')}</button><button class="ib" id="mic" aria-label="${T.voice}">${ic('mic')}</button></div>` : ''}</div><main></main><div id="fabw"></div>
+    <nav class="nav">${[['list', 'list'], ['store', 'store'], ['products', 'box'], ['history', 'clock'], ['dash', 'chart']].map(([k, i], n) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${ic(i)}${T.tabs[n]}</button>`).join('')}</nav>`;
     hdr = $app.querySelector('.hdr'); wireHead();
   }
   const bar = hdr.querySelector('.prog i'); if (bar) bar.style.width = pct + '%';
   const inp = document.getElementById('in');
   if (inp) { if (inp.value !== S.q) inp.value = S.q; hdr.querySelector('.sbox').classList.toggle('on', !!S.q); document.getElementById('qx').hidden = !S.q; }
   const main = $app.querySelector('main'); main.className = S.cart ? 'cartmode' : '';
-  main.innerHTML = { list: viewList, products: viewProducts, history: viewHistory, dash: viewDash }[S.tab](open, done);
+  const ax = document.getElementById('aisles')?.scrollLeft;
+  main.innerHTML = (S.tab === 'list' ? banner() : '') + { list: viewList, store: viewStore, products: viewProducts, history: viewHistory, dash: viewDash }[S.tab](open, done);
+  const ae = document.getElementById('aisles'); if (ae) { if (ax != null) ae.scrollLeft = ax; else ae.scrollTo({ left: ae.clientWidth * S.aisle * (HE ? -1 : 1) }); }
+  document.getElementById('fabw').innerHTML = S.tab === 'store' ? `<button class="cartbar" id="tolist"><span class="cb2">🛒</span>${T.inList(open.length)}<b>${T.tabs[0]}</b></button>` : '';
+  if (S.tab === 'store') { wire(); return; }
   document.getElementById('fabw').innerHTML = S.tab === 'list' ? `<div class="fab"><button id="fin" aria-label="${T.finish}">${ic('party')}</button><button id="stp" aria-label="${T.addStaples}">${ic('star')}</button>
     <button class="plus" id="fp" aria-label="+">${ic('plus')}</button><button id="rc" aria-label="${T.scan}">${ic('receipt')}</button><button id="cm" class="${S.cart ? 'on' : ''}" aria-label="${T.cart}">${ic('cart')}</button></div>` : '';
   wire();
 }
+const TABS = ['list', 'store', 'products', 'history', 'dash'];
+function banner() {
+  const sh = shopper(); if (!sh) return '';
+  const me = sh.uid === S.uid;
+  return `<div class="shopb">🛒 <span>${esc(me ? T.shopMe : T.shopOther(sh.name || '…'))}</span>${me ? `<button class="lnk" id="shstop">${T.shopStop}</button>` : ''}</div>`;
+}
+function viewStore() {
+  const qty = {}; S.items.filter(i => !i.checked).forEach(i => qty[i.normalizedName] = i.quantity || 1);
+  const due = recommendations(), dueBy = Object.fromEntries(due.map(e => [norm(e.name), e.gap]));
+  const known = new Set(CATALOG.flatMap(([he, en]) => [norm(he), norm(en)])), hist = stats();
+  const tile = (name, cat, gap) => { const n = norm(name), q = qty[n], c = catInfo(cat);
+    return `<button class="shelf ${q ? 'on' : ''}" style="--c:${c.color}" data-shelf="${esc(name)}" data-pc="${cat}"><i>${q ? fmtQ(q) : '+'}</i>
+      <span class="e">${iconFor(n) || c.emoji}</span><span class="n">${esc(name)}</span>${gap && !q ? `<small>${T.due(gap)}</small>` : ''}</button>`; };
+  const aisles = [];
+  if (due.length) aisles.push({ key: 'due', emoji: '🔔', name: T.forYou, sign: T.forYouSign, color: 'var(--p)', tiles: due.map(e => tile(e.name, e.c || 'other', e.gap)) });
+  let num = 0;
+  allCats().forEach(c => {
+    const own = hist.filter(e => e.c === c.key && !known.has(norm(e.name))).map(e => e.name);
+    const cat = CATALOG.filter(e => e[2] === c.key).map(e => HE ? e[0] : e[1]);
+    const names = [...new Set([...own, ...cat])].sort((a, b) => (dueBy[norm(b)] ? 1 : 0) - (dueBy[norm(a)] ? 1 : 0));
+    if (names.length) aisles.push({ key: c.key, emoji: c.emoji, name: c.name, sign: T.aisle(++num), color: c.color, tiles: names.map(n => tile(n, c.key, dueBy[norm(n)])) });
+  });
+  return `<div class="achips">${aisles.map((a, i) => `<button data-aisle="${i}" class="${i === S.aisle ? 'on' : ''}">${a.emoji} ${esc(a.name)}</button>`).join('')}</div>
+    <div class="aisles" id="aisles">${aisles.map((a, i) => `<section class="aisle"><div class="sign" style="--c:${a.color}"><small>${esc(a.sign)}</small><b>${a.emoji} ${esc(a.name)}</b>${i < aisles.length - 1 ? `<small>${T.swipe}</small>` : ''}</div>
+    <div class="shelves">${a.tiles.join('')}</div></section>`).join('')}</div>`;
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function listen() {
+  if (!SR) return toast(T.noVoice);
+  const r = new SR(); r.lang = HE ? 'he-IL' : 'en-US'; r.interimResults = false; toast(T.listening);
+  r.onresult = e => { const parts = splitSpeech(e.results[0][0].transcript); if (parts.length) addText(parts.join(',')); };
+  r.onerror = () => toast(T.noVoice); r.start();
+}
+const KNOWN = () => KNOWN.s ??= new Set(CATALOG.flatMap(([he, en]) => [norm(he), norm(en)]));
+function splitSpeech(text) { // same rules as Android SpeechSplitter
+  const out = [];
+  for (const chunk of text.split(/\s*(?:,|،|;|\band\b|\bthen\b| וגם | ואז )\s*/i)) {
+    const w = chunk.trim().split(/\s+/).filter(Boolean); let pending = [], i = 0;
+    while (i < w.length) {
+      let m = 0, phrase = '';
+      for (let len = Math.min(3, w.length - i); len >= 1; len--) {
+        const raw = w.slice(i, i + len).join(' '), cands = raw.startsWith('ו') && raw.length > 2 ? [raw, raw.slice(1)] : [raw];
+        const hit = cands.find(c => KNOWN().has(norm(c))); if (hit) { m = len; phrase = hit; break; }
+      }
+      if (!m) { pending.push(w[i++]); continue; }
+      const q = []; while (pending.length && /\d/.test(pending[0])) q.push(pending.shift());
+      if (pending.length) { if (out.length && !q.length) out[out.length - 1] += ' ' + pending.join(' '); else out.push([...q, ...pending].join(' ')); out.push(phrase); }
+      else out.push([...q, phrase].join(' '));
+      pending = []; i += m;
+    }
+    if (pending.length) { if (out.length && !pending.some(x => /\d/.test(x))) out[out.length - 1] += ' ' + pending.join(' '); else out.push(pending.join(' ')); }
+  }
+  return out.map(x => x.trim()).filter(Boolean);
+}
+const R_UNITS = ['כוסות', 'כוס', 'כפות', 'כף', 'כפיות', 'כפית', 'גרם', "גר'", 'ק"ג', 'ק״ג', 'קילו', 'מ"ל', 'מ״ל', 'ליטר', 'יחידות', 'יחידה', 'חבילות', 'חבילה', 'קופסה', 'קופסאות', 'שיניים', 'שן', 'צרור', 'קורט', 'חופן', 'פרוסות', 'פרוסה', 'פחית', 'בקבוק',
+  'cups', 'cup', 'tablespoons', 'tablespoon', 'tbsp', 'teaspoons', 'teaspoon', 'tsp', 'grams', 'gram', 'g', 'kg', 'ml', 'l', 'liters', 'liter', 'oz', 'ounces', 'ounce', 'lbs', 'lb', 'pounds', 'pound', 'cloves', 'clove', 'pinch', 'handful',
+  'cans', 'can', 'packages', 'package', 'slices', 'slice', 'bunch', 'sticks', 'stick', 'large', 'medium', 'small', 'of'].sort((a, b) => b.length - a.length);
+function recipeItems(text) { // same rules as Android RecipeParser
+  const head = /^(מצרכים|רכיבים|חומרים|ingredients|for the .*|ל.*:)\s*:?$/i, amt = /^[\d½¼¾⅓⅔⅛.,/\-–\s]+/, bullet = /^[\s•\-*·▪◦–]+|^\d+[.)]\s+/, seen = new Set(), out = [];
+  for (const raw of text.split('\n').map(l => l.trim())) {
+    if (!raw || head.test(raw)) continue;
+    let s = raw.replace(bullet, '').replace(/\([^)]*\)/g, ' ').trim().replace(amt, '').trim(), ch = true;
+    while (ch) { ch = false; for (const u of R_UNITS) if (s.toLowerCase().startsWith(u.toLowerCase() + ' ')) { s = s.slice(u.length).trim(); ch = true; } s = s.replace(amt, '').trim(); }
+    s = s.split(/[,،;]/)[0].trim().replace(/\.$/, '').trim();
+    if (s.length < 2 || s.length > 40 || seen.has(norm(s))) continue; seen.add(norm(s)); out.push({ name: s, note: raw.replace(bullet, '').trim() });
+  }
+  return out;
+}
+function openRecipe() {
+  const d = sheet(`<h2>${T.recipe}</h2><p class="hint" style="text-align:start">${T.recipeHint}</p><textarea class="inp" id="rtx" rows="9" placeholder="${esc(T.recipePh)}"></textarea>
+    <button class="gbtn" id="rok" style="width:100%">${T.recipeBtn}</button>`);
+  d.querySelector('#rok').onclick = () => { const its = recipeItems(d.querySelector('#rtx').value); d.remove(); if (its.length) addMany(its); };
+}
 function itemRow(i) {
   const c = catInfo(i.categoryKey || 'other'), q = qtyText(i), isNew = !i.checked && i.updatedBy && i.updatedBy !== S.uid && Date.now() - (i.createdAt || 0) < 6 * 36e5;
   return `<div class="row ${i.checked ? 'done' : ''}" data-id="${i.id}" style="--c:${c.color}"><span class="cb" data-chk="${i.id}">${ic('check')}</span>
-    <span class="nm">${esc(i.name)}${i.note ? `<small>${esc(i.note)}</small>` : ''}</span>${q ? `<span class="q">${esc(q)}</span>` : ''}${isNew ? `<span class="new">${T.newB}</span>` : ''}
+    <span class="nm">${esc(i.name)}${members() > 1 && nameOf(i.addedBy) ? `<small class="by">${esc(T.addedBy(nameOf(i.addedBy)))}</small>` : ''}${i.note ? `<small>${esc(i.note)}</small>` : ''}</span>${q ? `<span class="q">${esc(q)}</span>` : ''}${isNew ? `<span class="new">${T.newB}</span>` : ''}
     <span class="ico">${iconFor(i.normalizedName || norm(i.name)) || c.emoji}</span>${S.cart ? '' : ic('chev', 'chev')}</div>`;
 }
 function viewList(open, done) {
@@ -414,8 +562,8 @@ function openDrawer() {
   closeSheets(); const u = S.user, th = localStorage.theme || 'system', d = document.createElement('div'); d.className = 'drawer';
   d.innerHTML = `<div class="dpan"><div class="me"><span class="av">${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="">` : esc((u.displayName || u.email || '?')[0])}</span>
     <div><b>${esc(u.displayName || '')}</b><div class="hint" style="text-align:start;margin:2px 0 0">${esc(u.email || '')}</div></div></div>
-    <div class="sec">${T.lists}</div>${S.lists.map(l => `<button class="li ${l.id === S.sel ? 'on' : ''}" data-l="${l.id}">${ic('list')}${esc(l.name)}<span class="s">${l.id === S.sel ? S.items.filter(i => !i.checked).length : ''}</span></button>`).join('')}
-    <button class="li" data-new style="color:var(--p)">${ic('plus')}${T.newList}</button>
+    ${S.user.isAnonymous ? `<button class="li" data-lnk>${ic('globe')}${T.orGoogle}</button>` : ''}<div class="sec">${T.lists}</div>${S.lists.map(l => `<button class="li ${l.id === S.sel ? 'on' : ''}" data-l="${l.id}">${ic('list')}${esc(l.name)}<span class="s">${l.id === S.sel ? S.items.filter(i => !i.checked).length : ''}</span></button>`).join('')}
+    <button class="li" data-new style="color:var(--p)">${ic('plus')}${T.newList}</button><button class="li" data-inv>${ic('share')}${T.invite}</button>
     <div class="sec">${T.theme}</div><div class="seg">${[['light', 'sun'], ['dark', 'moon'], ['system', 'phone']].map(([k, i]) => `<button data-th="${k}" class="${th === k ? 'on' : ''}">${ic(i)}</button>`).join('')}</div>
     <div class="sec">${T.currency}</div><div class="chips2">${Object.keys(CUR).map(k => `<button data-cur="${k}" class="${cur() === k ? 'on' : ''}">${CUR[k]} ${k}</button>`).join('')}</div>
     <button class="li" data-lang style="margin-top:10px">${ic('globe')}${T.lang}</button><button class="li" data-out>${ic('out')}${T.out}</button>
@@ -428,18 +576,21 @@ function openDrawer() {
     if (b.dataset.th) { localStorage.theme = b.dataset.th; applyTheme(); d.querySelectorAll('[data-th]').forEach(x => x.classList.toggle('on', x === b)); }
     if (b.dataset.cur) { localStorage.cur = b.dataset.cur; d.querySelectorAll('[data-cur]').forEach(x => x.classList.toggle('on', x === b)); render(); }
     if (b.hasAttribute('data-lang')) { localStorage.lang = HE ? 'en' : 'he'; location.reload(); }
+    if (b.hasAttribute('data-inv')) { d.remove(); createInvite(); }
+    if (b.hasAttribute('data-lnk')) { d.remove(); linkWithPopup(S.user, new GoogleAuthProvider()).then(() => location.reload()).catch(e => alert(e.message)); }
     if (b.hasAttribute('data-out')) { d.remove(); signOut(auth); }
   };
   document.body.append(d);
 }
 function openMenu() {
   closeSheets(); const m = document.createElement('div'); m.className = 'menu';
-  m.innerHTML = [['fin', 'party', T.finish], ['clr', 'check', T.clear], ['cat', 'tag', T.catOrder], ['set', 'gear', T.listSet], ['shr', 'share', T.share], ['cpy', 'copy', T.copy]]
+  const sh = shopper(), meShop = sh?.uid === S.uid;
+  m.innerHTML = [['shp', 'cart', meShop ? T.shopStop : T.shopStart], ['inv', 'share', T.invite], ['rcp', 'list', T.recipe], ['fin', 'party', T.finish], ['clr', 'check', T.clear], ['cat', 'tag', T.catOrder], ['set', 'gear', T.listSet], ['shr', 'share', T.share], ['cpy', 'copy', T.copy]]
     .map(([k, i, t]) => `<button class="li" data-m="${k}">${ic(i)}${t}</button>`).join('');
   const bg = document.createElement('div'); bg.className = 'drawer'; bg.style.background = 'transparent'; bg.onclick = () => { bg.remove(); m.remove(); };
   m.onclick = e => { const k = e.target.closest('[data-m]')?.dataset.m; if (!k) return; bg.remove(); m.remove();
     const txt = () => `${cl()?.name}\n` + S.items.filter(i => !i.checked).map(i => `• ${i.name}${qtyText(i) ? ' · ' + qtyText(i) : ''}`).join('\n');
-    ({ fin: () => openFinish(), clr: clearChecked, cat: openCatOrder, set: openListSettings, shr: () => navigator.share ? navigator.share({ text: txt() }).catch(() => {}) : copy(txt()), cpy: () => copy(txt()) })[k](); };
+    ({ shp: () => setShopping(!meShop), inv: createInvite, rcp: openRecipe, fin: () => openFinish(), clr: clearChecked, cat: openCatOrder, set: openListSettings, shr: () => navigator.share ? navigator.share({ text: txt() }).catch(() => {}) : copy(txt()), cpy: () => copy(txt()) })[k](); };
   document.body.append(bg, m);
 }
 const copy = t => navigator.clipboard?.writeText(t).then(() => toast(T.copied));
@@ -492,10 +643,17 @@ function wireHead() {
     inp.oninput = () => { if (comp) return; S.q = inp.value; render(); };
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = inp.value; if (!v.trim()) return; S.q = ''; render(); addText(v); } };
     q('qx').onclick = () => { S.q = ''; render(); inp.focus(); };
+    q('mic') && (q('mic').onclick = listen);
   }
 }
 function wire() {
   const q = id => document.getElementById(id);
+  q('shstop') && (q('shstop').onclick = () => setShopping(false));
+  q('tolist') && (q('tolist').onclick = () => { S.tab = 'list'; render(); scrollTo(0, 0); });
+  $app.querySelectorAll('[data-aisle]').forEach(b => b.onclick = () => { S.aisle = +b.dataset.aisle; const ae = q('aisles'); ae.scrollTo({ left: ae.clientWidth * S.aisle * (HE ? -1 : 1), behavior: 'smooth' }); });
+  const ae = q('aisles'); if (ae) ae.onscroll = () => { const i = Math.round(Math.abs(ae.scrollLeft) / ae.clientWidth); if (i !== S.aisle) { S.aisle = i; $app.querySelectorAll('[data-aisle]').forEach(b => b.classList.toggle('on', +b.dataset.aisle === i)); $app.querySelector(`[data-aisle="${i}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); } };
+  if (S.tab === 'store') $app.querySelectorAll('.shelf').forEach(b => b.onclick = () => { const x = b.dataset; navigator.vibrate?.(15); const cb = q('tolist')?.querySelector('.cb2'); cb?.classList.remove('bump'); void cb?.offsetWidth; cb?.classList.add('bump');
+    addOne({ name: x.shelf, cat: x.pc || null }); });
   q('addq') && (q('addq').onclick = () => { const v = S.q; S.q = ''; render(); addText(v); });
   $app.querySelectorAll('[data-sug]').forEach(b => b.onclick = () => { S.q = ''; render(); addText(b.dataset.sug); });
   $app.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => document.getElementById('c-' + b.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));

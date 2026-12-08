@@ -119,11 +119,27 @@ main{padding:0 14px calc(env(safe-area-inset-bottom) + 170px);max-width:720px;ma
 .center{text-align:center;padding:70px 24px;color:var(--t2)}.center h1{font-size:30px;margin:14px 0 6px;color:var(--t)}
 .gbtn{border:0;background:var(--grad);color:#fff;border-radius:999px;padding:16px 28px;font-weight:700;font-size:17px;box-shadow:var(--sh);margin-top:18px}
 .ocr{color:var(--p);font-size:14px;margin-top:6px}
+
+.by{color:var(--p)!important;font-size:12.5px!important;font-weight:600!important}
+.code{font-size:34px;font-weight:800;letter-spacing:6px;text-align:center;color:var(--p);margin:14px 0}
+.gbtn.sm{padding:12px 20px;font-size:15px;margin-top:6px;text-decoration:none;display:inline-block}.gbtn.alt{background:var(--soft);color:var(--t);box-shadow:none;border:1.5px solid var(--line)}
+.shopb{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--p) 12%,transparent);color:var(--t);border-radius:16px;padding:12px 14px;margin:10px 0;font-weight:600;font-size:15px}.shopb span{flex:1}
+.achips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none}.achips button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;color:var(--t2)}.achips button.on{background:var(--p);border-color:var(--p);color:#fff}
+.aisles{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding-bottom:90px}.aisles::-webkit-scrollbar{display:none}
+.aisle{flex:0 0 100%;scroll-snap-align:start;padding:0 16px;box-sizing:border-box}
+.sign{background:var(--c);color:#fff;border-radius:18px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:2px;box-shadow:var(--sh);margin-bottom:12px}.sign b{font-size:22px}.sign small{opacity:.88;font-size:13px}
+.shelves{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(min-width:620px){.shelves{grid-template-columns:repeat(5,1fr)}}
+.shelf{position:relative;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--t);font:inherit;box-shadow:0 3px 0 var(--line)}
+.shelf.on{background:color-mix(in srgb,var(--c) 18%,var(--card));border-color:var(--c)}.shelf:active{transform:scale(.95)}
+.shelf .e{font-size:34px;line-height:1.1}.shelf .n{font-size:13.5px;font-weight:600;text-align:center;line-height:1.25}.shelf small{color:#E5484D;font-size:11.5px;text-align:center}
+.shelf i{position:absolute;top:6px;inset-inline-end:6px;min-width:22px;height:22px;border-radius:11px;background:var(--soft);color:var(--m);font:700 12px/22px inherit;font-style:normal;text-align:center}.shelf.on i{background:var(--c);color:#fff}
+.cartbar{position:fixed;z-index:6;inset:auto 12px calc(env(safe-area-inset-bottom) + 74px) 12px;border:0;border-radius:18px;background:var(--grad);color:#fff;display:flex;align-items:center;gap:10px;padding:14px 18px;font:600 16px inherit;box-shadow:var(--sh)}.cartbar b{margin-inline-start:auto}
+.cb2{font-size:24px;display:inline-block}.cb2.bump{animation:bump .35s}@keyframes bump{50%{transform:scale(1.4) rotate(-8deg)}}
 </style>
 </head>
 <body>
 <div id="app"><div class="center">…</div></div>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body>
 </html>
