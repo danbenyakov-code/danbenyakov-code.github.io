@@ -1,0 +1,11 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.paircart",
+    "sha256_cert_fingerprints": [
+      "1A:5E:08:A1:49:2B:08:51:2D:8D:F4:02:AB:A1:53:92:24:92:E4:EB:DF:43:CC:75:AE:FD:FC:C2:84:4C:D9:C2",
+      "CD:B3:AB:CA:6E:9E:39:F7:C7:57:5B:F9:F5:78:4F:C6:7D:CC:C3:E2:32:A0:6A:C5:AD:88:21:A9:1B:5C:38:A8"
+    ]
+  }
+}]
